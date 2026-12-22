@@ -1,69 +1,131 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Header } from "@/components/header";
+import { Skeleton } from "@/components/skeleton";
+import { db, imageUrl } from "@/lib/supabase";
+import { yen } from "@/lib/format";
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <Header title="So giá" />
+      <Suspense fallback={<Skeleton rows={6} />}>
+        <ProductList searchParams={searchParams} />
+      </Suspense>
+      <Link
+        href="/products/new"
+        aria-label="Thêm sản phẩm"
+        className="fixed bottom-6 left-1/2 z-20 ml-[min(calc(50vw-4.5rem),9.5rem)] flex size-14 items-center justify-center rounded-full bg-emerald-600 text-3xl text-white shadow-lg active:bg-emerald-700"
+      >
+        +
+      </Link>
+    </>
+  );
+}
+
+type Row = {
+  id: number;
+  name: string;
+  image_path: string | null;
+  categories: { name: string } | null;
+  prices: { price: number; stores: { name: string } }[];
+};
+
+async function ProductList({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim() : "";
+  const cat = typeof params.cat === "string" ? params.cat : "";
+
+  const supabase = db();
+  let query = supabase
+    .from("products")
+    .select("id, name, image_path, categories(name), prices(price, stores(name))")
+    .order("updated_at", { ascending: false });
+  if (q) query = query.ilike("name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
+  if (cat) query = query.eq("category_id", cat);
+
+  const [{ data: products, error }, { data: categories }] = await Promise.all([
+    query.returns<Row[]>(),
+    supabase.from("categories").select("id, name").order("name"),
+  ]);
+  if (error) throw new Error(error.message);
+
+  const chip = (active: boolean) =>
+    `shrink-0 rounded-full border px-3 py-1.5 text-sm ${
+      active ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-300 bg-white text-gray-700"
+    }`;
+  const href = (c: string) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    if (c) sp.set("cat", c);
+    const s = sp.toString();
+    return s ? `/?${s}` : "/";
+  };
+
+  return (
+    <main className="pb-24">
+      <form className="p-4 pb-2">
+        {cat && <input type="hidden" name="cat" value={cat} />}
+        <input name="q" type="search" defaultValue={q} placeholder="Tìm sản phẩm…" className="input" />
+      </form>
+
+      {!!categories?.length && (
+        <nav className="flex gap-2 overflow-x-auto px-4 pb-2">
+          <Link href={href("")} className={chip(!cat)}>
+            Tất cả
+          </Link>
+          {categories.map((c) => (
+            <Link key={c.id} href={href(String(c.id))} className={chip(cat === String(c.id))}>
+              {c.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {!products?.length ? (
+        <p className="px-4 py-16 text-center text-gray-500">
+          {q || cat ? "Không tìm thấy sản phẩm nào." : "Chưa có sản phẩm. Bấm + để thêm."}
+        </p>
+      ) : (
+        <ul className="divide-y divide-gray-100">
+          {products.map((p) => {
+            const cheapest = p.prices.reduce<Row["prices"][number] | null>(
+              (min, x) => (!min || x.price < min.price ? x : min),
+              null,
+            );
+            const img = imageUrl(p.image_path);
+            return (
+              <li key={p.id}>
+                <Link href={`/products/${p.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-gray-50">
+                  {img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={img} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
+                  ) : (
+                    <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-2xl text-gray-300">
+                      ?
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{p.name}</p>
+                    {p.categories && <p className="text-xs text-gray-500">{p.categories.name}</p>}
+                    {cheapest ? (
+                      <p className="mt-0.5 truncate text-sm">
+                        <span className="font-semibold text-emerald-700">{yen(cheapest.price)}</span>
+                        <span className="text-gray-500"> · {cheapest.stores.name}</span>
+                        {p.prices.length > 1 && (
+                          <span className="text-gray-400"> · {p.prices.length} cửa hàng</span>
+                        )}
+                      </p>
+                    ) : (
+                      <p className="mt-0.5 text-sm text-gray-400">Chưa có giá</p>
+                    )}
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </main>
   );
 }
