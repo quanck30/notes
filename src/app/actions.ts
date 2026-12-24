@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { AiError, readProductPhoto } from "@/lib/ai";
+import type { AiContext, AiResult } from "@/lib/ai-rules";
 import { text, yenOrNull } from "@/lib/form";
 import { db, IMAGE_BUCKET } from "@/lib/supabase";
 import type { FormState } from "@/lib/types";
@@ -25,6 +27,42 @@ async function dropIfUnused(supabase: Db, categoryId: number | null) {
     .select("id", { count: "exact", head: true })
     .eq("category_id", categoryId);
   if (count === 0) await supabase.from("categories").delete().eq("id", categoryId);
+}
+
+async function uploadImage(supabase: Db, image: File) {
+  const path = `${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage
+    .from(IMAGE_BUCKET)
+    .upload(path, image, { contentType: image.type || "image/jpeg" });
+  if (error) throw new Error(`Không tải ảnh lên được: ${error.message}`);
+  return path;
+}
+
+// Cửa hàng: có rồi thì dùng lại (cập nhật địa chỉ nếu sửa), chưa có thì tạo mới
+async function findOrCreateStore(supabase: Db, name: string, address: string) {
+  const { data: store } = await supabase.from("stores").select("id, address").eq("name", name).maybeSingle();
+  if (store) {
+    if (address && address !== store.address) {
+      await supabase.from("stores").update({ address }).eq("id", store.id);
+    }
+    return store.id as number;
+  }
+  const { data, error } = await supabase
+    .from("stores")
+    .insert({ name, address: address || null })
+    .select("id")
+    .single();
+  if (error) throw new Error(`Không lưu được cửa hàng: ${error.message}`);
+  return data.id as number;
+}
+
+function saleValues(fd: FormData) {
+  const onSale = fd.get("onSale") === "on";
+  return {
+    on_sale: onSale,
+    original_price: onSale ? yenOrNull(fd, "originalPrice") : null,
+    sale_until: onSale ? text(fd, "saleUntil") || null : null,
+  };
 }
 
 // ---------- Sản phẩm ----------
@@ -55,12 +93,11 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
 
   const image = fd.get("image");
   if (image instanceof File && image.size > 0) {
-    const path = `${crypto.randomUUID()}.jpg`;
-    const { error } = await supabase.storage
-      .from(IMAGE_BUCKET)
-      .upload(path, image, { contentType: image.type || "image/jpeg" });
-    if (error) return { error: `Không tải ảnh lên được: ${error.message}` };
-    values.image_path = path;
+    try {
+      values.image_path = await uploadImage(supabase, image);
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
   } else if (fd.get("removeImage") === "on") {
     values.image_path = null;
   }
@@ -103,40 +140,22 @@ export async function savePrice(_prev: FormState, fd: FormData): Promise<FormSta
   const storeName = text(fd, "storeName");
   const address = text(fd, "address");
   const price = yenOrNull(fd, "price");
-  const onSale = fd.get("onSale") === "on";
 
   if (!storeName) return { error: "Nhập tên cửa hàng" };
   if (price === null) return { error: "Nhập giá" };
 
-  // Cửa hàng: có rồi thì dùng lại (cập nhật địa chỉ nếu sửa), chưa có thì tạo mới
   let storeId: number;
-  const { data: store } = await supabase
-    .from("stores")
-    .select("id, address")
-    .eq("name", storeName)
-    .maybeSingle();
-  if (store) {
-    storeId = store.id;
-    if (address && address !== store.address) {
-      await supabase.from("stores").update({ address }).eq("id", storeId);
-    }
-  } else {
-    const { data, error } = await supabase
-      .from("stores")
-      .insert({ name: storeName, address: address || null })
-      .select("id")
-      .single();
-    if (error) return { error: `Không lưu được cửa hàng: ${error.message}` };
-    storeId = data.id;
+  try {
+    storeId = await findOrCreateStore(supabase, storeName, address);
+  } catch (e) {
+    return { error: (e as Error).message };
   }
 
   const values = {
     product_id: productId,
     store_id: storeId,
     price,
-    on_sale: onSale,
-    original_price: onSale ? yenOrNull(fd, "originalPrice") : null,
-    sale_until: onSale ? text(fd, "saleUntil") || null : null,
+    ...saleValues(fd),
     url: text(fd, "url") || null,
     note: text(fd, "note") || null,
     updated_at: new Date().toISOString(),
@@ -160,6 +179,88 @@ export async function savePrice(_prev: FormState, fd: FormData): Promise<FormSta
 
 export async function deletePrice(priceId: number, productId: number) {
   await db().from("prices").delete().eq("id", priceId);
+  revalidatePath("/", "layout");
+  redirect(`/products/${productId}`);
+}
+
+// ---------- Chụp ảnh → AI điền ----------
+
+export type AnalyzeState = { result: AiResult } | { error: string };
+
+export async function analyzePhoto(fd: FormData): Promise<AnalyzeState> {
+  const image = fd.get("image");
+  if (!(image instanceof File) || image.size === 0) return { error: "Chưa có ảnh" };
+
+  const supabase = db();
+  const [{ data: products }, { data: categories }] = await Promise.all([
+    supabase.from("products").select("id, name, categories(name)").order("name"),
+    supabase.from("categories").select("name").order("name"),
+  ]);
+  const context: AiContext = {
+    products: ((products ?? []) as unknown as { id: number; name: string; categories: { name: string } | null }[]).map(
+      (p) => ({ id: p.id, name: p.name, category: p.categories?.name ?? null }),
+    ),
+    categories: (categories ?? []).map((c) => c.name as string),
+    today: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }), // YYYY-MM-DD giờ Nhật
+  };
+
+  try {
+    return { result: await readProductPhoto(image, context) };
+  } catch (e) {
+    console.error("analyzePhoto", e);
+    return { error: e instanceof AiError ? e.message : "AI không đọc được ảnh" };
+  }
+}
+
+// Lưu sản phẩm (mới, hoặc sản phẩm đã có mà AI nhận ra) cùng giá ở một cửa hàng, trong 1 lần bấm Lưu.
+// Không nhập giá thì chỉ lưu sản phẩm.
+export async function quickAdd(_prev: FormState, fd: FormData): Promise<FormState> {
+  const supabase = db();
+  const existingId = Number(text(fd, "existingProductId")) || null;
+  const name = text(fd, "name");
+  const storeName = text(fd, "storeName");
+  const price = yenOrNull(fd, "price");
+  const image = fd.get("image");
+  const hasImage = image instanceof File && image.size > 0;
+
+  if (!existingId && !name) return { error: "Nhập tên sản phẩm" };
+  if (price !== null && !storeName) return { error: "Chọn cửa hàng cho giá này" };
+
+  const now = new Date().toISOString();
+  let productId: number;
+  try {
+    if (existingId) {
+      const { data: product } = await supabase.from("products").select("id, image_path").eq("id", existingId).maybeSingle();
+      if (!product) return { error: "Sản phẩm này không còn nữa, hãy tạo mới" };
+      productId = product.id;
+      // Sản phẩm cũ chưa có ảnh thì lấy ảnh vừa chụp
+      const values: Record<string, unknown> = { updated_at: now };
+      if (!product.image_path && hasImage) values.image_path = await uploadImage(supabase, image);
+      await supabase.from("products").update(values).eq("id", productId);
+    } else {
+      const values: Record<string, unknown> = {
+        name,
+        category_id: await categoryId(supabase, text(fd, "category")),
+        updated_at: now,
+      };
+      if (hasImage) values.image_path = await uploadImage(supabase, image);
+      const { data, error } = await supabase.from("products").insert(values).select("id").single();
+      if (error) return { error: `Không lưu được: ${error.message}` };
+      productId = data.id;
+    }
+
+    if (price !== null) {
+      const storeId = await findOrCreateStore(supabase, storeName, "");
+      const { error } = await supabase.from("prices").upsert(
+        { product_id: productId, store_id: storeId, price, ...saleValues(fd), updated_at: now },
+        { onConflict: "product_id,store_id" },
+      );
+      if (error) return { error: `Không lưu được giá: ${error.message}` };
+    }
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+
   revalidatePath("/", "layout");
   redirect(`/products/${productId}`);
 }

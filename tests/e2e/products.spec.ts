@@ -16,7 +16,7 @@ test.describe("Sản phẩm", () => {
     await page.getByRole("link", { name: "Thêm sản phẩm" }).click();
     await expect(page).toHaveURL("/products/new");
 
-    await page.locator('input[type="file"]').setInputFiles(PNG);
+    await page.getByTestId("photo").setInputFiles(PNG);
     await expect(page.locator("form img")).toBeVisible(); // xem trước ảnh
     await page.getByLabel("Tên sản phẩm").fill("明治おいしい牛乳 1L");
     await page.getByLabel("Danh mục").fill("Đồ uống");

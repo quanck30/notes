@@ -60,15 +60,24 @@ test.describe("Giá theo cửa hàng", () => {
 
   test("sản phẩm khác: gợi ý cửa hàng đã lưu và tự điền địa chỉ", async ({ page }) => {
     await page.goto(`/products/${tea}/prices/new`);
-    await expect(page.locator("#store-list option")).toHaveCount(3);
-
-    await page.getByLabel("Cửa hàng").fill("イオン 板橋店");
+    // Bấm ▾ thì hiện các cửa hàng đã lưu, chọn một cái
+    await page.getByRole("button", { name: "Hiện danh sách gợi ý" }).click();
+    await expect(page.getByRole("option")).toHaveCount(3);
+    await page.getByRole("option", { name: /イオン 板橋店/ }).click();
+    await expect(page.getByRole("listbox")).toBeHidden();
+    await expect(page.getByLabel("Cửa hàng")).toHaveValue("イオン 板橋店");
     await expect(page.getByLabel("Địa chỉ")).toHaveValue("東京都板橋区徳丸2-6-1");
     await expect(page.getByText("Cửa hàng đã lưu")).toBeVisible();
 
     // Gõ tên mới thì không còn là cửa hàng đã lưu
     await page.getByLabel("Cửa hàng").fill("ローソン");
     await expect(page.getByText("Cửa hàng đã lưu")).toBeHidden();
+    await expect(page.getByText("Cửa hàng mới — sẽ được lưu lại")).toBeVisible();
+
+    // Gõ một phần tên thì danh sách lọc theo chữ đã gõ
+    await page.getByLabel("Cửa hàng").fill("スーパー");
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await expect(page.getByRole("option")).toContainText("業務スーパー 新宿店");
 
     await page.getByLabel("Cửa hàng").fill("イオン 板橋店");
     await page.getByLabel("Giá (¥, đã có thuế)").fill("98");

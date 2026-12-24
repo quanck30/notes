@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+const FAKE_GEMINI_PORT = 3101;
+const FAKE_GEMINI = `http://localhost:${FAKE_GEMINI_PORT}`; // cùng địa chỉ với tests/e2e/helpers.ts
 
 // Test chức năng chạy trên CI với Supabase local (xem .github/workflows/ci.yml).
 // tests/e2e/global-setup.ts từ chối chạy nếu database không phải localhost.
@@ -27,10 +29,24 @@ export default defineConfig({
       dependencies: ["setup"],
     },
   ],
-  webServer: {
-    command: `npm run start -- -p ${PORT}`,
-    url: `http://localhost:${PORT}/login`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // Gemini giả (tests/e2e/fake-gemini.mjs): test không gọi Google
+      command: `node tests/e2e/fake-gemini.mjs`,
+      url: `http://localhost:${FAKE_GEMINI_PORT}/__health`,
+      env: { FAKE_GEMINI_PORT: String(FAKE_GEMINI_PORT) },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `npm run start -- -p ${PORT}`,
+      url: `http://localhost:${PORT}/login`,
+      env: {
+        ...(process.env as Record<string, string>),
+        GEMINI_API_KEY: "fake-key",
+        GEMINI_BASE_URL: FAKE_GEMINI,
+      },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });

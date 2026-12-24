@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { savePrice } from "@/app/actions";
 import type { Price, Store } from "@/lib/types";
+import { StoreCombobox } from "./store-combobox";
 import { useHydrationMarker } from "./use-hydration-marker";
 import { Wave } from "@/components/wave";
 
@@ -17,11 +18,13 @@ export function PriceForm({
 }) {
   const formRef = useHydrationMarker<HTMLFormElement>();
   const [state, action, pending] = useActionState(savePrice, undefined);
+  const [storeName, setStoreName] = useState(price?.stores.name ?? "");
   const [address, setAddress] = useState(price?.stores.address ?? "");
   const [known, setKnown] = useState(!!price);
   const [onSale, setOnSale] = useState(price?.on_sale ?? false);
 
   function onStoreChange(name: string) {
+    setStoreName(name);
     const store = stores.find((s) => s.name === name.trim());
     setKnown(!!store);
     if (store) setAddress(store.address ?? "");
@@ -34,24 +37,13 @@ export function PriceForm({
 
       <div>
         <label className="label" htmlFor="storeName">Cửa hàng</label>
-        <input
+        <StoreCombobox
           id="storeName"
-          name="storeName"
-          list="store-list"
+          stores={stores}
+          value={storeName}
+          onChange={onStoreChange}
           required
-          autoComplete="off"
-          defaultValue={price?.stores.name}
-          onChange={(e) => onStoreChange(e.target.value)}
-          className="input"
-          placeholder="Gõ tên hoặc chọn cửa hàng đã lưu"
         />
-        <datalist id="store-list">
-          {stores.map((s) => (
-            <option key={s.id} value={s.name}>
-              {s.address ?? ""}
-            </option>
-          ))}
-        </datalist>
       </div>
 
       <div>

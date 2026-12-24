@@ -9,11 +9,12 @@ App so sánh giá một sản phẩm giữa các cửa hàng (dùng riêng, ch�
    - `NEXT_PUBLIC_SUPABASE_URL`: Project URL
    - `SUPABASE_SERVICE_ROLE_KEY`: secret key (chỉ dùng ở server)
    - `APP_PASSWORD`: mật khẩu chung
+   - `GEMINI_API_KEY`: key Gemini từ [Google AI Studio](https://aistudio.google.com/apikey), cho nút "✨ Chụp để AI điền" (chỉ dùng ở server)
 3. `npm install` rồi `npm run dev`, mở http://localhost:3000
 
 ## Deploy lên Vercel
 
-Import repo trên Vercel, thêm 3 biến môi trường ở trên trong Settings → Environment Variables, rồi deploy.
+Import repo trên Vercel, thêm 4 biến môi trường ở trên trong Settings → Environment Variables, rồi deploy.
 
 ## Cấu trúc
 

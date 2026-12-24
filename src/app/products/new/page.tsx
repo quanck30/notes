@@ -2,13 +2,13 @@ import { Suspense } from "react";
 import { Header } from "@/components/header";
 import { ProductForm } from "@/components/product-form";
 import { FormSkeleton } from "@/components/skeleton";
-import { getCategoryNames } from "@/lib/queries";
+import { getCategoryNames, getStores } from "@/lib/queries";
 
 export default function NewProductPage() {
   return (
     <>
       <Header title="Thêm sản phẩm" back="/" />
-      <Suspense fallback={<FormSkeleton fields={2} image />}>
+      <Suspense fallback={<FormSkeleton fields={4} image />}>
         <Form />
       </Suspense>
     </>
@@ -16,5 +16,6 @@ export default function NewProductPage() {
 }
 
 async function Form() {
-  return <ProductForm categories={await getCategoryNames()} />;
+  const [categories, stores] = await Promise.all([getCategoryNames(), getStores()]);
+  return <ProductForm categories={categories} stores={stores} />;
 }

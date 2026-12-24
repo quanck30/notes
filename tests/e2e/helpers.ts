@@ -123,3 +123,51 @@ export async function answerConfirm(page: Page, answer: "Xoá" | "Huỷ", expect
   await box.getByRole("button", { name: answer, exact: true }).click();
   await expect(box).toBeHidden();
 }
+
+// ---------- Gemini giả (tests/e2e/fake-gemini.mjs) ----------
+
+export const FAKE_GEMINI = "http://localhost:3101";
+
+export type FakeAi = {
+  existingProductId?: number | null;
+  name?: string;
+  category?: string;
+  price?: number | null;
+  priceEstimated?: boolean;
+  onSale?: boolean;
+  originalPrice?: number | null;
+  saleUntil?: string | null;
+};
+
+/** Đặt câu trả lời Gemini giả sẽ trả cho lần gọi tiếp theo. */
+export async function fakeAi(result: FakeAi | { status: number }) {
+  const body =
+    "status" in result && typeof result.status === "number"
+      ? { status: result.status }
+      : {
+          status: 200,
+          result: {
+            existingProductId: null,
+            name: "",
+            category: "",
+            price: null,
+            priceEstimated: false,
+            onSale: false,
+            originalPrice: null,
+            saleUntil: null,
+            ...result,
+          },
+        };
+  await fetch(`${FAKE_GEMINI}/__next`, { method: "POST", body: JSON.stringify(body) });
+}
+
+/** Yêu cầu gần nhất app gửi cho Gemini giả. */
+export async function lastAiRequest(): Promise<{
+  model: string;
+  key: string;
+  prompt: string;
+  hasImage: boolean;
+  system: string;
+}> {
+  return (await fetch(`${FAKE_GEMINI}/__last`)).json();
+}
