@@ -187,9 +187,26 @@ test.describe("Giá theo cửa hàng", () => {
     await expect(priceRows(page)).toHaveCount(2);
     await expect(priceRows(page).filter({ hasText: "Amazon" })).toHaveCount(0);
 
-    // Cửa hàng vẫn còn để chọn lại lần sau
+    // Amazon không còn giá của sản phẩm nào → cửa hàng bị xoá, không hiện trong gợi ý nữa
     const { data } = await admin().from("stores").select("name").eq("name", "Amazon");
+    expect(data).toHaveLength(0);
+  });
+
+  test("xoá giá mà cửa hàng vẫn còn giá của sản phẩm khác thì giữ cửa hàng", async ({ page }) => {
+    // イオン 板橋店 có giá của cả sữa và trà
+    await page.goto(`/products/${milk}`);
+    await priceRows(page).filter({ hasText: "イオン 板橋店" }).getByRole("link").first().click();
+    await page.getByRole("button", { name: "Xoá giá ở cửa hàng này" }).click();
+    await answerConfirm(page, "Xoá", "イオン 板橋店");
+    await expect(priceRows(page).filter({ hasText: "イオン 板橋店" })).toHaveCount(0);
+
+    const { data } = await admin().from("stores").select("name").eq("name", "イオン 板橋店");
     expect(data).toHaveLength(1);
+
+    await page.goto(`/products/${milk}/prices/new`);
+    await page.getByRole("button", { name: "Hiện danh sách gợi ý" }).click();
+    await expect(page.getByRole("option", { name: /イオン 板橋店/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Amazon/ })).toHaveCount(0);
   });
 
   test("bỏ trống tên cửa hàng hoặc giá thì không lưu", async ({ page }) => {

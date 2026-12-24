@@ -74,7 +74,7 @@ test.describe("Nhấn giữ sản phẩm ở trang chủ", () => {
     await expect(item(page, "お茶 500ml")).toHaveCount(1);
   });
 
-  test("Xoá sản phẩm thì biến khỏi danh sách, xoá luôn giá và danh mục trống", async ({ page }) => {
+  test("Xoá sản phẩm thì biến khỏi danh sách, xoá luôn giá, danh mục và cửa hàng trống", async ({ page }) => {
     await page.goto("/");
     await hold(page, "明治おいしい牛乳 1L");
     await menu(page).getByRole("button", { name: "Xoá sản phẩm" }).click();
@@ -88,5 +88,7 @@ test.describe("Nhấn giữ sản phẩm ở trang chủ", () => {
     const db = admin();
     expect((await db.from("prices").select("id")).data).toHaveLength(0);
     expect((await db.from("categories").select("id")).data).toHaveLength(0);
+    // イオン chỉ có giá của sản phẩm vừa xoá → cửa hàng cũng bị xoá
+    expect((await db.from("stores").select("id")).data).toHaveLength(0);
   });
 });

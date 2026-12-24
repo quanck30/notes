@@ -29,6 +29,17 @@ async function dropIfUnused(supabase: Db, categoryId: number | null) {
   if (count === 0) await supabase.from("categories").delete().eq("id", categoryId);
 }
 
+// Cửa hàng không còn giá của sản phẩm nào thì xoá luôn, cho danh sách gợi ý khỏi rác
+async function dropUnusedStores(supabase: Db) {
+  const [{ data: stores }, { data: used }] = await Promise.all([
+    supabase.from("stores").select("id"),
+    supabase.from("prices").select("store_id"),
+  ]);
+  const inUse = new Set((used ?? []).map((p) => p.store_id as number));
+  const unused = (stores ?? []).map((s) => s.id as number).filter((id) => !inUse.has(id));
+  if (unused.length) await supabase.from("stores").delete().in("id", unused);
+}
+
 async function uploadImage(supabase: Db, image: File) {
   const path = `${crypto.randomUUID()}.jpg`;
   const { error } = await supabase.storage
@@ -127,6 +138,7 @@ export async function deleteProduct(id: number) {
   await supabase.from("products").delete().eq("id", id);
   if (data?.image_path) await supabase.storage.from(IMAGE_BUCKET).remove([data.image_path]);
   await dropIfUnused(supabase, data?.category_id ?? null);
+  await dropUnusedStores(supabase);
   revalidatePath("/", "layout");
   redirect("/");
 }
@@ -172,13 +184,16 @@ export async function savePrice(_prev: FormState, fd: FormData): Promise<FormSta
   if (error) return { error: `Không lưu được giá: ${error.message}` };
 
   await supabase.from("products").update({ updated_at: values.updated_at }).eq("id", productId);
+  if (priceId) await dropUnusedStores(supabase); // sửa sang cửa hàng khác → cửa hàng cũ có thể không còn giá nào
 
   revalidatePath("/", "layout");
   redirect(`/products/${productId}`);
 }
 
 export async function deletePrice(priceId: number, productId: number) {
-  await db().from("prices").delete().eq("id", priceId);
+  const supabase = db();
+  await supabase.from("prices").delete().eq("id", priceId);
+  await dropUnusedStores(supabase);
   revalidatePath("/", "layout");
   redirect(`/products/${productId}`);
 }
