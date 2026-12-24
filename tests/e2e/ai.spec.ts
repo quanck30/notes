@@ -175,7 +175,7 @@ test.describe("Chụp để AI điền", () => {
     await page.goto("/products/new");
     await aiFill(page, { status: 503 });
 
-    await expect(page.getByRole("alert")).toContainText("AI đang quá tải");
+    await expect(page.locator("form").getByRole("alert")).toContainText("AI đang quá tải");
     // Đã thử cả model dự phòng
     expect((await lastAiRequest()).model).toBe("gemini-3.5-flash");
     await expect(page.locator("form img")).toBeVisible(); // ảnh vẫn giữ
