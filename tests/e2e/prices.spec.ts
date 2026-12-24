@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { addPrice, admin, fillPriceForm, priceRows, resetDb, seedProduct } from "./helpers";
+import { expect, test, addPrice, admin, fillPriceForm, priceRows, resetDb, seedProduct } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 

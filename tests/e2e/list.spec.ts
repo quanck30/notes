@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { resetDb, seedPrice, seedProduct, seedStore } from "./helpers";
+import { expect, test, resetDb, seedPrice, seedProduct, seedStore } from "./helpers";
 
 test.beforeAll(async () => {
   await resetDb();

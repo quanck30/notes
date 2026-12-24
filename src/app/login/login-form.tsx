@@ -2,11 +2,13 @@
 
 import { useActionState } from "react";
 import { login } from "./actions";
+import { useHydrationMarker } from "@/components/use-hydration-marker";
 
 export function LoginForm() {
+  const formRef = useHydrationMarker<HTMLFormElement>();
   const [state, action, pending] = useActionState(login, undefined);
   return (
-    <form action={action} className="space-y-3">
+    <form ref={formRef} data-hydrate="" action={action} className="space-y-3">
       <input
         type="password"
         name="password"

@@ -1,4 +1,24 @@
-import { expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
+
+// Chờ mọi form của app gắn xong JavaScript (xem src/components/use-hydration-marker.ts),
+// tránh thao tác lúc HTML đã hiện nhưng chưa bấm/chọn được.
+export async function waitHydrated(page: Page) {
+  await expect(page.locator("[data-hydrate]:not([data-hydrated])")).toHaveCount(0);
+}
+
+// page.goto tự chờ hydrate sau khi mở trang
+export const test = base.extend({
+  page: async ({ page }, provide) => {
+    const goto = page.goto.bind(page);
+    page.goto = async (...args: Parameters<Page["goto"]>) => {
+      const res = await goto(...args);
+      await waitHydrated(page);
+      return res;
+    };
+    await provide(page);
+  },
+});
+export { expect };
 import { createClient } from "@supabase/supabase-js";
 
 export const BUCKET = "product-images";
@@ -67,6 +87,7 @@ type PriceInput = {
 
 // Điền form giá (dùng cho cả thêm và sửa) rồi bấm Lưu
 export async function fillPriceForm(page: Page, input: PriceInput) {
+  await waitHydrated(page);
   await page.getByLabel("Cửa hàng").fill(input.store);
   if (input.address !== undefined) await page.getByLabel("Địa chỉ").fill(input.address);
   await page.getByLabel("Giá (¥, đã có thuế)").fill(input.price);

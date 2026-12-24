@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { admin, BUCKET, PNG, resetDb } from "./helpers";
+import { expect, test, admin, BUCKET, PNG, resetDb } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(resetDb);

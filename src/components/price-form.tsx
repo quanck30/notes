@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { savePrice } from "@/app/actions";
 import type { Price, Store } from "@/lib/types";
+import { useHydrationMarker } from "./use-hydration-marker";
 
 export function PriceForm({
   productId,
@@ -13,6 +14,7 @@ export function PriceForm({
   price?: Price;
   stores: Store[];
 }) {
+  const formRef = useHydrationMarker<HTMLFormElement>();
   const [state, action, pending] = useActionState(savePrice, undefined);
   const [address, setAddress] = useState(price?.stores.address ?? "");
   const [known, setKnown] = useState(!!price);
@@ -25,7 +27,7 @@ export function PriceForm({
   }
 
   return (
-    <form action={action} className="space-y-5 p-4">
+    <form ref={formRef} data-hydrate="" action={action} className="space-y-5 p-4">
       <input type="hidden" name="productId" value={productId} />
       {price && <input type="hidden" name="priceId" value={price.id} />}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { useHydrationMarker } from "./use-hydration-marker";
 
 function Button({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -20,8 +21,11 @@ export function DeleteButton({
   label: string;
   confirmText: string;
 }) {
+  const formRef = useHydrationMarker<HTMLFormElement>();
   return (
     <form
+      ref={formRef}
+      data-hydrate=""
       action={action}
       onSubmit={(e) => {
         if (!confirm(confirmText)) e.preventDefault();

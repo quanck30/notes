@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { saveProduct } from "@/app/actions";
+import { useHydrationMarker } from "./use-hydration-marker";
 
 // Thu nhỏ ảnh chụp từ điện thoại (thường 3–10MB) xuống ~1280px JPEG trước khi gửi
 async function compress(file: File): Promise<Blob> {
@@ -32,6 +33,7 @@ export function ProductForm({
   imageUrl?: string | null;
   categories: string[];
 }) {
+  const formRef = useHydrationMarker<HTMLFormElement>();
   const blob = useRef<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(imageUrl ?? null);
   const [removed, setRemoved] = useState(false);
@@ -57,7 +59,7 @@ export function ProductForm({
   }
 
   return (
-    <form action={action} className="space-y-5 p-4">
+    <form ref={formRef} data-hydrate="" action={action} className="space-y-5 p-4">
       {product && <input type="hidden" name="id" value={product.id} />}
 
       <div>
