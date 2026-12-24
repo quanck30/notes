@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/header";
 import { PriceForm } from "@/components/price-form";
-import { Skeleton } from "@/components/skeleton";
+import { FormSkeleton } from "@/components/skeleton";
 import { getStores } from "@/lib/queries";
 import { db } from "@/lib/supabase";
 
 export default function NewPricePage({ params }: PageProps<"/products/[id]/prices/new">) {
   return (
-    <Suspense fallback={<Skeleton />}>
+    <Suspense fallback={<FormSkeleton fields={5} />}>
       <Content params={params} />
     </Suspense>
   );

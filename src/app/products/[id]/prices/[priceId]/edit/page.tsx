@@ -4,7 +4,7 @@ import { deletePrice } from "@/app/actions";
 import { DeleteButton } from "@/components/delete-button";
 import { Header } from "@/components/header";
 import { PriceForm } from "@/components/price-form";
-import { Skeleton } from "@/components/skeleton";
+import { FormSkeleton } from "@/components/skeleton";
 import { getStores } from "@/lib/queries";
 import { db } from "@/lib/supabase";
 import type { Price } from "@/lib/types";
@@ -13,7 +13,7 @@ type Props = PageProps<"/products/[id]/prices/[priceId]/edit">;
 
 export default function EditPricePage({ params }: Props) {
   return (
-    <Suspense fallback={<Skeleton />}>
+    <Suspense fallback={<FormSkeleton fields={5} />}>
       <Content params={params} />
     </Suspense>
   );

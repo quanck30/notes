@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { saveProduct } from "@/app/actions";
 import { useHydrationMarker } from "./use-hydration-marker";
+import { Wave } from "@/components/wave";
 
 // Thu nhỏ ảnh chụp từ điện thoại (thường 3–10MB) xuống ~1280px JPEG trước khi gửi
 async function compress(file: File): Promise<Blob> {
@@ -69,7 +70,16 @@ export function ProductForm({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="" className="size-full object-contain" />
           ) : (
-            <span>{busy ? "Đang xử lý ảnh…" : "📷 Chụp hoặc chọn ảnh"}</span>
+            <span className="inline-flex items-center gap-2">
+              {busy ? (
+                <>
+                  <Wave />
+                  Đang xử lý ảnh…
+                </>
+              ) : (
+                "📷 Chụp hoặc chọn ảnh"
+              )}
+            </span>
           )}
           <input type="file" accept="image/*" onChange={onPick} className="sr-only" />
         </label>
@@ -106,7 +116,14 @@ export function ProductForm({
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
 
       <button disabled={pending || busy} className="btn-primary w-full">
-        {pending ? "Đang lưu…" : "Lưu"}
+        {pending ? (
+          <span className="inline-flex items-center gap-2">
+            <Wave />
+            Đang lưu…
+          </span>
+        ) : (
+          "Lưu"
+        )}
       </button>
     </form>
   );

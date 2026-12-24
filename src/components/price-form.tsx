@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { savePrice } from "@/app/actions";
 import type { Price, Store } from "@/lib/types";
 import { useHydrationMarker } from "./use-hydration-marker";
+import { Wave } from "@/components/wave";
 
 export function PriceForm({
   productId,
@@ -96,7 +97,14 @@ export function PriceForm({
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
 
       <button disabled={pending} className="btn-primary w-full">
-        {pending ? "Đang lưu…" : "Lưu giá"}
+        {pending ? (
+          <span className="inline-flex items-center gap-2">
+            <Wave />
+            Đang lưu…
+          </span>
+        ) : (
+          "Lưu giá"
+        )}
       </button>
     </form>
   );

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LoadingImage } from "@/components/loading-image";
 import { Header } from "@/components/header";
-import { Skeleton } from "@/components/skeleton";
+import { ListSkeleton } from "@/components/skeleton";
 import { db, imageUrl } from "@/lib/supabase";
 import { yen } from "@/lib/format";
 import { likePattern } from "@/lib/form";
@@ -10,7 +11,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
       <Header title="So giá" />
-      <Suspense fallback={<Skeleton rows={6} />}>
+      <Suspense fallback={<ListSkeleton />}>
         <ProductList searchParams={searchParams} />
       </Suspense>
       <Link
@@ -99,8 +100,7 @@ async function ProductList({ searchParams }: Pick<PageProps<"/">, "searchParams"
               <li key={p.id}>
                 <Link href={`/products/${p.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-gray-50">
                   {img ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={img} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
+                    <LoadingImage src={img} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
                   ) : (
                     <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-2xl text-gray-300">
                       ?

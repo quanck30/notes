@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/header";
-import { Skeleton } from "@/components/skeleton";
+import { LoadingImage } from "@/components/loading-image";
+import { ProductSkeleton } from "@/components/skeleton";
 import { db, imageUrl } from "@/lib/supabase";
 import { dayMonth, mapsUrl, yen } from "@/lib/format";
 import type { Price, Product } from "@/lib/types";
@@ -13,7 +14,7 @@ export default function ProductPage({ params }: PageProps<"/products/[id]">) {
       fallback={
         <>
           <Header title="" back="/" />
-          <Skeleton />
+          <ProductSkeleton />
         </>
       }
     >
@@ -56,8 +57,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[id]">, "para
       <main className="pb-28">
         {/* Ảnh */}
         {img ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt={product.name} className="aspect-square w-full bg-gray-100 object-contain" />
+          <LoadingImage src={img} alt={product.name} className="aspect-square w-full object-contain" />
         ) : (
           <div className="flex aspect-[2/1] w-full items-center justify-center bg-gray-100 text-gray-400">Chưa có ảnh</div>
         )}

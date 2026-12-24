@@ -4,14 +4,14 @@ import { deleteProduct } from "@/app/actions";
 import { DeleteButton } from "@/components/delete-button";
 import { Header } from "@/components/header";
 import { ProductForm } from "@/components/product-form";
-import { Skeleton } from "@/components/skeleton";
+import { FormSkeleton } from "@/components/skeleton";
 import { getCategoryNames } from "@/lib/queries";
 import { db, imageUrl } from "@/lib/supabase";
 import type { Product } from "@/lib/types";
 
 export default function EditProductPage({ params }: PageProps<"/products/[id]/edit">) {
   return (
-    <Suspense fallback={<Skeleton />}>
+    <Suspense fallback={<FormSkeleton fields={2} image />}>
       <Content params={params} />
     </Suspense>
   );

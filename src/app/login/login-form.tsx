@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { login } from "./actions";
 import { useHydrationMarker } from "@/components/use-hydration-marker";
+import { Wave } from "@/components/wave";
 
 export function LoginForm() {
   const formRef = useHydrationMarker<HTMLFormElement>();
@@ -19,7 +20,14 @@ export function LoginForm() {
       />
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button disabled={pending} className="btn-primary w-full">
-        {pending ? "Đang vào…" : "Vào"}
+        {pending ? (
+          <span className="inline-flex items-center gap-2">
+            <Wave />
+            Đang vào…
+          </span>
+        ) : (
+          "Vào"
+        )}
       </button>
     </form>
   );

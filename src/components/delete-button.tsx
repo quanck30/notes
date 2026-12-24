@@ -2,12 +2,20 @@
 
 import { useFormStatus } from "react-dom";
 import { useHydrationMarker } from "./use-hydration-marker";
+import { Wave } from "@/components/wave";
 
 function Button({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
     <button disabled={pending} className="btn-danger w-full">
-      {pending ? "Đang xoá…" : label}
+      {pending ? (
+        <span className="inline-flex items-center gap-2">
+          <Wave />
+          Đang xoá…
+        </span>
+      ) : (
+        label
+      )}
     </button>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Noto_Sans_JP } from "next/font/google";
+import NextTopLoader from "nextjs-toploader";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${vietnam.variable} ${japanese.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <NextTopLoader color="#059669" height={3} showSpinner={false} shadow={false} />
         <PullToRefresh />
         <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-white shadow-sm">{children}</div>
       </body>

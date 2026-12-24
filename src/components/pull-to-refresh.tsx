@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Wave } from "./wave";
 
 const THRESHOLD = 70; // kéo quá ngần này (px) rồi thả thì tải lại
 const MAX = 110;
@@ -70,15 +71,14 @@ export function PullToRefresh() {
       style={{ top: `calc(env(safe-area-inset-top) + ${offset - 40}px)` }}
     >
       <div
-        className={`flex size-10 items-center justify-center rounded-full bg-white text-xl text-emerald-600 shadow-md ${
-          refreshing ? "animate-spin" : ""
-        }`}
-        style={{
-          opacity: refreshing ? 1 : Math.min(pull / THRESHOLD, 1),
-          transform: refreshing ? undefined : `rotate(${pull * 3}deg)`,
-        }}
+        className="flex size-10 items-center justify-center rounded-full bg-white text-xl text-emerald-600 shadow-md"
+        style={{ opacity: refreshing ? 1 : Math.min(pull / THRESHOLD, 1) }}
       >
-        ↻
+        {refreshing ? (
+          <Wave className="text-base" />
+        ) : (
+          <span style={{ transform: `rotate(${pull * 3}deg)` }}>↻</span>
+        )}
       </div>
     </div>
   );

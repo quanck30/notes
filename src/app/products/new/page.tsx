@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { Header } from "@/components/header";
 import { ProductForm } from "@/components/product-form";
-import { Skeleton } from "@/components/skeleton";
+import { FormSkeleton } from "@/components/skeleton";
 import { getCategoryNames } from "@/lib/queries";
 
 export default function NewProductPage() {
   return (
     <>
       <Header title="Thêm sản phẩm" back="/" />
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<FormSkeleton fields={2} image />}>
         <Form />
       </Suspense>
     </>
