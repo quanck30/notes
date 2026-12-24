@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { admin, expect, resetDb, seedPrice, seedProduct, seedStore, test } from "./helpers";
+import { admin, expect, resetDb, seedPrice, seedProduct, seedStore, test, answerConfirm } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -24,7 +24,7 @@ async function hold(page: Page, name: string, ms = 800) {
   await page.mouse.up();
 }
 
-const menu = (page: Page) => page.getByRole("dialog");
+const menu = (page: Page) => page.getByTestId("product-menu");
 
 test.describe("Nhấn giữ sản phẩm ở trang chủ", () => {
   test("nhấn giữ thì hiện menu, không mở trang sản phẩm", async ({ page }) => {
@@ -68,8 +68,8 @@ test.describe("Nhấn giữ sản phẩm ở trang chủ", () => {
   test("bấm Huỷ ở hộp xác nhận thì không xoá", async ({ page }) => {
     await page.goto("/");
     await hold(page, "お茶 500ml");
-    page.once("dialog", (d) => d.dismiss());
     await menu(page).getByRole("button", { name: "Xoá sản phẩm" }).click();
+    await answerConfirm(page, "Huỷ");
     await expect(menu(page)).toBeVisible();
     await expect(item(page, "お茶 500ml")).toHaveCount(1);
   });
@@ -77,11 +77,8 @@ test.describe("Nhấn giữ sản phẩm ở trang chủ", () => {
   test("Xoá sản phẩm thì biến khỏi danh sách, xoá luôn giá và danh mục trống", async ({ page }) => {
     await page.goto("/");
     await hold(page, "明治おいしい牛乳 1L");
-    page.once("dialog", (d) => {
-      expect(d.message()).toContain("明治おいしい牛乳 1L");
-      return d.accept();
-    });
     await menu(page).getByRole("button", { name: "Xoá sản phẩm" }).click();
+    await answerConfirm(page, "Xoá", "明治おいしい牛乳 1L");
 
     await expect(item(page, "明治おいしい牛乳 1L")).toHaveCount(0);
     await expect(item(page, "お茶 500ml")).toHaveCount(1);

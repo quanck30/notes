@@ -1,4 +1,4 @@
-import { expect, test, admin, BUCKET, PNG, resetDb } from "./helpers";
+import { expect, test, admin, BUCKET, PNG, resetDb, answerConfirm } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(resetDb);
@@ -92,19 +92,17 @@ test.describe("Sản phẩm", () => {
 
   test("bấm Huỷ ở hộp xác nhận thì không xoá", async ({ page }) => {
     await page.goto(`${productUrl}/edit`);
-    page.once("dialog", (d) => d.dismiss());
     await page.getByRole("button", { name: "Xoá sản phẩm" }).click();
+    await answerConfirm(page, "Huỷ");
+    await expect(page).toHaveURL(`${productUrl}/edit`);
     await page.goto(productUrl);
     await expect(page.getByRole("heading", { name: "森永牛乳 1L", level: 2 })).toBeVisible();
   });
 
   test("xoá sản phẩm thì xoá luôn ảnh và giá", async ({ page }) => {
     await page.goto(`${productUrl}/edit`);
-    page.once("dialog", (d) => {
-      expect(d.message()).toContain("森永牛乳 1L");
-      return d.accept();
-    });
     await page.getByRole("button", { name: "Xoá sản phẩm" }).click();
+    await answerConfirm(page, "Xoá", "森永牛乳 1L");
     await expect(page).toHaveURL("/");
     await expect(page.getByText("Chưa có sản phẩm. Bấm + để thêm.")).toBeVisible();
 

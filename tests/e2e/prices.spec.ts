@@ -1,4 +1,4 @@
-import { expect, test, addPrice, admin, fillPriceForm, priceRows, resetDb, seedProduct } from "./helpers";
+import { expect, test, addPrice, admin, fillPriceForm, priceRows, resetDb, seedProduct, answerConfirm } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -172,8 +172,8 @@ test.describe("Giá theo cửa hàng", () => {
   test("xoá giá ở một cửa hàng", async ({ page }) => {
     await page.goto(`/products/${milk}`);
     await priceRows(page).filter({ hasText: "Amazon" }).getByRole("link").first().click();
-    page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Xoá giá ở cửa hàng này" }).click();
+    await answerConfirm(page, "Xoá", "Amazon");
     await expect(page).toHaveURL(`/products/${milk}`);
     await expect(priceRows(page)).toHaveCount(2);
     await expect(priceRows(page).filter({ hasText: "Amazon" })).toHaveCount(0);

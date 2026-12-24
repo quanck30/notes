@@ -40,6 +40,7 @@ async function Content({ params }: Pick<Props, "params">) {
         <DeleteButton
           action={deletePrice.bind(null, price.id, Number(id))}
           label="Xoá giá ở cửa hàng này"
+          confirmTitle="Xoá giá?"
           confirmText={`Xoá giá ở “${price.stores.name}”?`}
         />
       </div>

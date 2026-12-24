@@ -110,3 +110,16 @@ export async function addPrice(page: Page, productId: number, input: PriceInput)
 export function priceRows(page: Page) {
   return page.getByTestId("price-row");
 }
+
+/** Hộp xác nhận xoá (SweetAlert2) */
+export function confirmBox(page: Page) {
+  return page.locator(".swal2-popup");
+}
+
+export async function answerConfirm(page: Page, answer: "Xoá" | "Huỷ", expectText?: string) {
+  const box = confirmBox(page);
+  await expect(box).toBeVisible();
+  if (expectText) await expect(box).toContainText(expectText);
+  await box.getByRole("button", { name: answer, exact: true }).click();
+  await expect(box).toBeHidden();
+}

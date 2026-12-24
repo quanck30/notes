@@ -1,13 +1,34 @@
 "use client";
 
-import { useFormStatus } from "react-dom";
+import { useTransition } from "react";
+import { confirmDelete } from "./confirm-delete";
 import { useHydrationMarker } from "./use-hydration-marker";
-import { Wave } from "@/components/wave";
+import { Wave } from "./wave";
 
-function Button({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+export function DeleteButton({
+  action,
+  label,
+  confirmTitle,
+  confirmText,
+}: {
+  action: () => Promise<void>;
+  label: string;
+  confirmTitle: string;
+  confirmText: string;
+}) {
+  const ref = useHydrationMarker<HTMLButtonElement>();
+  const [pending, startTransition] = useTransition();
   return (
-    <button disabled={pending} className="btn-danger w-full">
+    <button
+      ref={ref}
+      data-hydrate=""
+      type="button"
+      disabled={pending}
+      className="btn-danger w-full"
+      onClick={async () => {
+        if (await confirmDelete(confirmTitle, confirmText)) startTransition(action);
+      }}
+    >
       {pending ? (
         <span className="inline-flex items-center gap-2">
           <Wave />
@@ -17,29 +38,5 @@ function Button({ label }: { label: string }) {
         label
       )}
     </button>
-  );
-}
-
-export function DeleteButton({
-  action,
-  label,
-  confirmText,
-}: {
-  action: () => Promise<void>;
-  label: string;
-  confirmText: string;
-}) {
-  const formRef = useHydrationMarker<HTMLFormElement>();
-  return (
-    <form
-      ref={formRef}
-      data-hydrate=""
-      action={action}
-      onSubmit={(e) => {
-        if (!confirm(confirmText)) e.preventDefault();
-      }}
-    >
-      <Button label={label} />
-    </form>
   );
 }

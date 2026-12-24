@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { deleteProduct } from "@/app/actions";
+import { confirmDelete } from "./confirm-delete";
 import { useHydrationMarker } from "./use-hydration-marker";
 import { Wave } from "./wave";
 
@@ -28,8 +29,8 @@ export function ProductMenu({ id, name, children }: { id: number; name: string; 
     setOpen(true);
   };
 
-  const remove = () => {
-    if (!confirm(`Xoá “${name}” và toàn bộ giá của nó?`)) return;
+  const remove = async () => {
+    if (!(await confirmDelete("Xoá sản phẩm?", `Xoá “${name}” và toàn bộ giá của nó?`))) return;
     startDelete(async () => {
       await deleteProduct(id);
       setOpen(false);
@@ -72,7 +73,7 @@ export function ProductMenu({ id, name, children }: { id: number; name: string; 
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center" role="dialog" aria-label={name}>
+        <div className="fixed inset-0 z-40 flex items-end justify-center" role="dialog" aria-label={name} data-testid="product-menu">
           <button
             aria-label="Đóng"
             className="absolute inset-0 bg-black/40"

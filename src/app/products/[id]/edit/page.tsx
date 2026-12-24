@@ -37,6 +37,7 @@ async function Content({ params }: Pick<PageProps<"/products/[id]/edit">, "param
         <DeleteButton
           action={deleteProduct.bind(null, product.id)}
           label="Xoá sản phẩm"
+          confirmTitle="Xoá sản phẩm?"
           confirmText={`Xoá “${product.name}” và toàn bộ giá của nó?`}
         />
       </div>
