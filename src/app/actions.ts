@@ -2,20 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { text, yenOrNull } from "@/lib/form";
 import { db, IMAGE_BUCKET } from "@/lib/supabase";
 import type { FormState } from "@/lib/types";
 
 type Db = ReturnType<typeof db>;
-
-function text(fd: FormData, key: string) {
-  return String(fd.get(key) ?? "").trim();
-}
-
-// "¥1,280" / "1280" → 1280; rỗng → null
-function yenOrNull(fd: FormData, key: string) {
-  const digits = text(fd, key).replace(/[^\d]/g, "");
-  return digits ? Number(digits) : null;
-}
 
 async function categoryId(supabase: Db, name: string) {
   if (!name) return null;

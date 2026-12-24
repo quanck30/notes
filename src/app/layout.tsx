@@ -18,11 +18,15 @@ const japanese = Noto_Sans_JP({
 export const metadata: Metadata = {
   title: "So giá",
   description: "So sánh giá sản phẩm giữa các cửa hàng",
+  applicationName: "So giá",
+  // Khi "Thêm vào MH chính" trên iPhone: mở toàn màn hình, tên dưới icon là "So giá"
+  appleWebApp: { capable: true, title: "So giá", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // để dùng env(safe-area-inset-*) cho thanh home của iPhone
   themeColor: "#059669",
 };
 

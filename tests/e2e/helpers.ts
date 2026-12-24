@@ -1,0 +1,91 @@
+import { expect, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+export const BUCKET = "product-images";
+
+export function admin() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false },
+  });
+}
+
+// Ảnh PNG 2x2 để test upload
+export const PNG = {
+  name: "photo.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
+
+export async function resetDb() {
+  const db = admin();
+  // Xoá theo thứ tự khoá ngoại
+  for (const table of ["prices", "products", "stores", "categories"]) {
+    const { error } = await db.from(table).delete().gte("id", 0);
+    if (error) throw new Error(`reset ${table}: ${error.message}`);
+  }
+  const { data: files } = await db.storage.from(BUCKET).list();
+  if (files?.length) await db.storage.from(BUCKET).remove(files.map((f) => f.name));
+}
+
+export async function seedProduct(name: string, category?: string) {
+  const db = admin();
+  let category_id: number | null = null;
+  if (category) {
+    const { data: found } = await db.from("categories").select("id").eq("name", category).maybeSingle();
+    category_id =
+      found?.id ?? (await db.from("categories").insert({ name: category }).select("id").single()).data!.id;
+  }
+  const { data, error } = await db.from("products").insert({ name, category_id }).select("id").single();
+  if (error) throw error;
+  return data.id as number;
+}
+
+export async function seedStore(name: string, address: string | null = null) {
+  const { data, error } = await admin().from("stores").insert({ name, address }).select("id").single();
+  if (error) throw error;
+  return data.id as number;
+}
+
+export async function seedPrice(productId: number, storeId: number, price: number) {
+  const { error } = await admin()
+    .from("prices")
+    .insert({ product_id: productId, store_id: storeId, price, on_sale: false });
+  if (error) throw error;
+}
+
+type PriceInput = {
+  store: string;
+  price: string;
+  address?: string;
+  sale?: { original?: string; until?: string };
+  url?: string;
+  note?: string;
+};
+
+// Điền form giá (dùng cho cả thêm và sửa) rồi bấm Lưu
+export async function fillPriceForm(page: Page, input: PriceInput) {
+  await page.getByLabel("Cửa hàng").fill(input.store);
+  if (input.address !== undefined) await page.getByLabel("Địa chỉ").fill(input.address);
+  await page.getByLabel("Giá (¥, đã có thuế)").fill(input.price);
+  if (input.sale) {
+    await page.getByLabel("Đang khuyến mãi").check();
+    if (input.sale.original) await page.getByLabel("Giá gốc (¥)").fill(input.sale.original);
+    if (input.sale.until) await page.getByLabel("Sale đến").fill(input.sale.until);
+  }
+  if (input.url) await page.getByLabel("Link").fill(input.url);
+  if (input.note) await page.getByLabel("Ghi chú").fill(input.note);
+  await page.getByRole("button", { name: "Lưu giá" }).click();
+}
+
+export async function addPrice(page: Page, productId: number, input: PriceInput) {
+  await page.goto(`/products/${productId}/prices/new`);
+  await fillPriceForm(page, input);
+  await expect(page).toHaveURL(`/products/${productId}`);
+}
+
+export function priceRows(page: Page) {
+  return page.getByTestId("price-row");
+}

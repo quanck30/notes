@@ -4,6 +4,7 @@ import { Header } from "@/components/header";
 import { Skeleton } from "@/components/skeleton";
 import { db, imageUrl } from "@/lib/supabase";
 import { yen } from "@/lib/format";
+import { likePattern } from "@/lib/form";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -15,7 +16,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <Link
         href="/products/new"
         aria-label="Thêm sản phẩm"
-        className="fixed bottom-6 left-1/2 z-20 ml-[min(calc(50vw-4.5rem),9.5rem)] flex size-14 items-center justify-center rounded-full bg-emerald-600 text-3xl text-white shadow-lg active:bg-emerald-700"
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-20 ml-[min(calc(50vw-4.5rem),9.5rem)] flex size-14 items-center justify-center rounded-full bg-emerald-600 text-3xl text-white shadow-lg active:bg-emerald-700"
       >
         +
       </Link>
@@ -41,7 +42,7 @@ async function ProductList({ searchParams }: Pick<PageProps<"/">, "searchParams"
     .from("products")
     .select("id, name, image_path, categories(name), prices(price, stores(name))")
     .order("updated_at", { ascending: false });
-  if (q) query = query.ilike("name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
+  if (q) query = query.ilike("name", likePattern(q));
   if (cat) query = query.eq("category_id", cat);
 
   const [{ data: products, error }, { data: categories }] = await Promise.all([

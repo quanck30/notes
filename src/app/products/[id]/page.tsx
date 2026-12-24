@@ -82,7 +82,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[id]">, "para
             const edit = `/products/${id}/prices/${p.id}/edit`;
             const saleExpired = p.sale_until && p.sale_until < today;
             return (
-              <div key={p.id} className="contents">
+              <div key={p.id} className="contents" data-testid="price-row">
                 <Link href={edit} className={`border-b border-gray-200 px-3 py-3 font-medium ${bg}`}>
                   {cheapest && (
                     <span className="mb-1 inline-block whitespace-nowrap rounded bg-emerald-600 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white">
@@ -128,7 +128,7 @@ async function ProductDetail({ params }: Pick<PageProps<"/products/[id]">, "para
         {!prices.length && <p className="px-4 py-10 text-center text-gray-500">Chưa có giá nào. Thêm cửa hàng đầu tiên nhé.</p>}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-gray-200 bg-white p-3">
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-gray-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <Link href={`/products/${id}/prices/new`} className="btn-primary w-full">
           + Thêm giá ở cửa hàng
         </Link>

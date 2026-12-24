@@ -40,3 +40,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# tests
+/test-results/
+/playwright-report/
+/blob-report/
+/tests/e2e/.auth/
+
+# supabase local
+supabase/.temp/
+supabase/.branches/
