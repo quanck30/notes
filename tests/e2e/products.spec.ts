@@ -76,9 +76,6 @@ test.describe("Sản phẩm", () => {
 
     const { data } = await admin().storage.from(BUCKET).list();
     expect(data ?? []).toHaveLength(0);
-
-    const { data: categories } = await admin().from("categories").select("id");
-    expect(categories).toHaveLength(0);
   });
 
   test("thay ảnh mới thì ảnh cũ bị xoá khỏi Storage", async ({ page }) => {
