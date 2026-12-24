@@ -61,6 +61,10 @@ test.describe("Sản phẩm", () => {
     await expect(page).toHaveURL(productUrl);
     await expect(page.getByRole("heading", { name: "森永牛乳 1L", level: 2 })).toBeVisible();
     await expect(page.getByText("Sữa", { exact: true })).toBeVisible();
+
+    // "Đồ uống" không còn sản phẩm nào → bị xoá, "Sữa" còn
+    const { data } = await admin().from("categories").select("name");
+    expect(data?.map((c) => c.name)).toEqual(["Sữa"]);
   });
 
   test("bỏ ảnh thì ảnh bị xoá khỏi Storage", async ({ page }) => {
@@ -72,6 +76,9 @@ test.describe("Sản phẩm", () => {
 
     const { data } = await admin().storage.from(BUCKET).list();
     expect(data ?? []).toHaveLength(0);
+
+    const { data: categories } = await admin().from("categories").select("id");
+    expect(categories).toHaveLength(0);
   });
 
   test("thay ảnh mới thì ảnh cũ bị xoá khỏi Storage", async ({ page }) => {
@@ -106,6 +113,9 @@ test.describe("Sản phẩm", () => {
 
     const { data } = await admin().storage.from(BUCKET).list();
     expect(data ?? []).toHaveLength(0);
+
+    const { data: categories } = await admin().from("categories").select("id");
+    expect(categories).toHaveLength(0);
   });
 
   test("sản phẩm không tồn tại thì báo không tìm thấy", async ({ page }) => {

@@ -17,6 +17,16 @@ async function categoryId(supabase: Db, name: string) {
   return data.id as number;
 }
 
+// Danh mục không còn sản phẩm nào thì xoá luôn
+async function dropIfUnused(supabase: Db, categoryId: number | null) {
+  if (!categoryId) return;
+  const { count } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("category_id", categoryId);
+  if (count === 0) await supabase.from("categories").delete().eq("id", categoryId);
+}
+
 // ---------- Sản phẩm ----------
 
 export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -26,9 +36,15 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   if (!name) return { error: "Nhập tên sản phẩm" };
 
   let oldImage: string | null = null;
+  let oldCategory: number | null = null;
   if (id) {
-    const { data } = await supabase.from("products").select("image_path").eq("id", id).single();
+    const { data } = await supabase
+      .from("products")
+      .select("image_path, category_id")
+      .eq("id", id)
+      .single();
     oldImage = data?.image_path ?? null;
+    oldCategory = data?.category_id ?? null;
   }
 
   const values: Record<string, unknown> = {
@@ -58,6 +74,7 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
   if (oldImage && "image_path" in values) {
     await supabase.storage.from(IMAGE_BUCKET).remove([oldImage]);
   }
+  if (oldCategory !== values.category_id) await dropIfUnused(supabase, oldCategory);
 
   revalidatePath("/", "layout");
   redirect(`/products/${data.id}`);
@@ -65,9 +82,14 @@ export async function saveProduct(_prev: FormState, fd: FormData): Promise<FormS
 
 export async function deleteProduct(id: number) {
   const supabase = db();
-  const { data } = await supabase.from("products").select("image_path").eq("id", id).single();
+  const { data } = await supabase
+    .from("products")
+    .select("image_path, category_id")
+    .eq("id", id)
+    .single();
   await supabase.from("products").delete().eq("id", id);
   if (data?.image_path) await supabase.storage.from(IMAGE_BUCKET).remove([data.image_path]);
+  await dropIfUnused(supabase, data?.category_id ?? null);
   revalidatePath("/", "layout");
   redirect("/");
 }
