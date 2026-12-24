@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { LoadingImage } from "@/components/loading-image";
+import { ProductMenu } from "@/components/product-menu";
 import { Header } from "@/components/header";
 import { ListSkeleton } from "@/components/skeleton";
 import { db, imageUrl } from "@/lib/supabase";
@@ -98,30 +99,32 @@ async function ProductList({ searchParams }: Pick<PageProps<"/">, "searchParams"
             const img = imageUrl(p.image_path);
             return (
               <li key={p.id}>
-                <Link href={`/products/${p.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-gray-50">
-                  {img ? (
-                    <LoadingImage src={img} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
-                  ) : (
-                    <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-2xl text-gray-300">
-                      ?
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{p.name}</p>
-                    {p.categories && <p className="text-xs text-gray-500">{p.categories.name}</p>}
-                    {cheapest ? (
-                      <p className="mt-0.5 truncate text-sm">
-                        <span className="font-semibold text-emerald-700">{yen(cheapest.price)}</span>
-                        <span className="text-gray-500"> · {cheapest.stores.name}</span>
-                        {p.prices.length > 1 && (
-                          <span className="text-gray-400"> · {p.prices.length} cửa hàng</span>
-                        )}
-                      </p>
+                <ProductMenu id={p.id} name={p.name}>
+                  <Link href={`/products/${p.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-gray-50">
+                    {img ? (
+                      <LoadingImage src={img} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
                     ) : (
-                      <p className="mt-0.5 text-sm text-gray-400">Chưa có giá</p>
+                      <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-2xl text-gray-300">
+                        ?
+                      </div>
                     )}
-                  </div>
-                </Link>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{p.name}</p>
+                      {p.categories && <p className="text-xs text-gray-500">{p.categories.name}</p>}
+                      {cheapest ? (
+                        <p className="mt-0.5 truncate text-sm">
+                          <span className="font-semibold text-emerald-700">{yen(cheapest.price)}</span>
+                          <span className="text-gray-500"> · {cheapest.stores.name}</span>
+                          {p.prices.length > 1 && (
+                            <span className="text-gray-400"> · {p.prices.length} cửa hàng</span>
+                          )}
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 text-sm text-gray-400">Chưa có giá</p>
+                      )}
+                    </div>
+                  </Link>
+                </ProductMenu>
               </li>
             );
           })}
